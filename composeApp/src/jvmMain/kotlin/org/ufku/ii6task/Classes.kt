@@ -7,12 +7,14 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ChatMessage(val role: String, val content: String)
 
+
 @Serializable
 data class ChatRequest(
     val model: String,
     val messages: List<ChatMessage>,
-    val max_tokens: Int = 200,
-    val temperature: Double = 0.7
+    val thinking: Thinking,
+    val maxTokens: Int,
+    val temperature: Double
 )
 
 @Serializable
@@ -34,3 +36,6 @@ data class ChatResponse(
     val choices: List<ChatChoice> = emptyList(),
     val usage: UsageInfo? = null
 )
+
+@Serializable
+data class Thinking(val type: String)

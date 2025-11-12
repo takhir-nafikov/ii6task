@@ -29,21 +29,6 @@ class Server {
     private val dotenv = dotenv()
     private val key = dotenv.get("API_KEY")
 
-    private val systemMessage = ChatMessage(
-        role = "system",
-        content = """
-                Ты — помощник, который кратко советует,
-                как лучше отдохнуть в любой ситуации. Отвечай чётко и по делу.
-            """.trimIndent()
-    )
-
-    private val userMessage = ChatMessage(
-        role = "user",
-        content = """
-            Хочу завтра хорошо отдохнуть
-        """.trimIndent()
-    )
-
     private val client = HttpClient(CIO) {
         install(ContentNegotiation) {
             json(
@@ -57,7 +42,7 @@ class Server {
         }
         install(HttpTimeout) {
             // не ограничивать длительность запроса (полезно для stream=true)
-            requestTimeoutMillis = 100_000L
+            requestTimeoutMillis = 100_000_000L
             // дать время на TCP/TLS рукопожатие
             connectTimeoutMillis = 30_000
         }
@@ -80,15 +65,27 @@ class Server {
     }
 
     private val request: ChatRequest = ChatRequest(
-        model = "zai-org/GLM-4.6:novita", // HuggingFaceTB/SmolLM3-3B:hf-inference   katanemo/Arch-Router-1.5B:hf-inference  zai-org/GLM-4.6:novita
-        messages = listOf(systemMessage, userMessage),
+        model = "glm-4.6",
+        messages = listOf(
+            ChatMessage(
+                role = "system",
+                content = systemMessageBreak
+            ),
+            ChatMessage(
+                role = "user",
+                content = breakTokensMessage
+            )
+        ),
+        thinking = Thinking("disabled"),
+        maxTokens = 2048,
+        temperature = 0.9
     )
 
     fun setRequest(): Pair<ChatResponse, Long> = runBlocking {
         var response: ChatResponse? = null
         val elapsed = measureTimeMillis {
             response = client.post {
-                url("https://router.huggingface.co/v1/chat/completions")
+                url("https://api.z.ai/api/coding/paas/v4/chat/completions")
                 header(HttpHeaders.Authorization, "Bearer $key")
                 contentType(ContentType.Application.Json)
                 setBody(request)
